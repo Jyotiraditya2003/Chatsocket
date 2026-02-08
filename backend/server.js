@@ -5,7 +5,14 @@ import { Server } from "socket.io";
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+
+
+const io = new Server(server, {
+  cors: {
+    origin: "*",
+    methods: ["GET", "POST"],
+  },
+});
 
 const chatHistory = [];
 
@@ -23,34 +30,35 @@ io.on("connection", (socket) => {
   socket.on("post-message", (data) => {
     const { message } = data || { message: "" };
     console.log("Received message:", message);
+
     chatHistory.push({ username, message });
 
-    // Send the updated chat history to all clients
+
     io.emit("receive-message", {
       chatHistory: getAllMessages(),
     });
   });
 
-  // Listen for disconnects and log them
   socket.on("disconnect", () => {
     console.log(`${username} disconnected`);
   });
 });
 
-// HTTP server setup to serve the page assets
+
 app.use(express.static(process.cwd() + "/frontend"));
 
-// HTTP server setup to serve the page at / route
 app.get("/", (req, res) => {
-  return res.sendFile(process.cwd() + "/frontend/index.html");
+  res.sendFile(process.cwd() + "/frontend/index.html");
 });
 
-// Start the HTTP server to serve the page
-server.listen(3000, () => {
-  console.log("listening on port 3000");
+
+const PORT = process.env.PORT || 3000;
+
+server.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
 });
 
-// Helper functions
+
 function getAllMessages() {
   return Array.from(chatHistory).reverse();
 }
@@ -63,3 +71,4 @@ function getUniqueUsername() {
     separator: " ",
   });
 }
+
